@@ -1,6 +1,7 @@
 using GenerativeAI;
 using GenerativeAI.Types;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace kako
 {
@@ -163,7 +164,7 @@ namespace kako
                         var result = new GenerateContentResponse();
                         try
                         {
-                            result = await _chat.GenerateContentAsync(NormalizeLineEndings(notesContent));
+                            result = await _chat.GenerateContentAsync(NormalizeLineEndings(PrependCurrentTime(notesContent)));
 
                             var history = _chat.History;
                             var maxTurns = numericUpDownTurns.Invoke(() => (int)numericUpDownTurns.Value);
@@ -236,7 +237,7 @@ namespace kako
                     var result = new GenerateContentResponse();
                     try
                     {
-                        result = await _chat.GenerateContentAsync(NormalizeLineEndings(message));
+                        result = await _chat.GenerateContentAsync(NormalizeLineEndings(PrependCurrentTime(message)));
 
                         var history = _chat.History;
                         var maxTurns = numericUpDownTurns.Invoke(() => (int)numericUpDownTurns.Value);
@@ -351,6 +352,23 @@ namespace kako
             {
                 return current >= settings.SleepStartHour || current < settings.SleepEndHour;
             }
+        }
+
+        private static string BuildCurrentTimeHeader()
+        {
+            var now = DateTimeOffset.Now;
+            var localTz = TimeZoneInfo.Local;
+            var tzName = localTz.Id is "Tokyo Standard Time" or "Asia/Tokyo"
+                ? "JST"
+                : (localTz.IsDaylightSavingTime(now) ? localTz.DaylightName : localTz.StandardName);
+            var formatted = now.ToString("yyyy/MM/dd (ddd) HH:mm:ss", CultureInfo.GetCultureInfo("ja-JP"));
+            var offset = now.ToString("zzz", CultureInfo.InvariantCulture);
+            return $"現在時刻: {formatted} ({tzName} / {offset})";
+        }
+
+        private static string PrependCurrentTime(string content)
+        {
+            return BuildCurrentTimeHeader() + "\n\n" + content;
         }
 
         private static string NormalizeLineEndings(string? text)
